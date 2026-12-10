@@ -1,0 +1,50 @@
+{
+  "name": "odds-calc",
+  "version": "0.1.0",
+  "description": "Odds calculator for TypeScript and JavaScript: payout, implied probability, overround and margin-free odds from decimal, American or fractional prices.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "odds-calc": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "pretest": "tsc -p tsconfig.test.json",
+    "test": "node --test build-test/test/*.test.js",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "keywords": [
+    "odds-calculator",
+    "odds",
+    "implied-probability",
+    "overround",
+    "vig",
+    "betting-math",
+    "american-odds",
+    "fractional-odds",
+    "decimal-odds"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Roadplaslicer/odds-calculator.git"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}

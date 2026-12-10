@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>odds-calc demo</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; background: #F6F2E8; color: #1d1d1b; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; color: #1F6F50; }
+  label { display: block; margin: .8rem 0 .2rem; font-weight: 600; }
+  input { font: inherit; padding: .4rem .5rem; border: 1px solid #b9b2a2; border-radius: 4px; background: #fff; }
+  input#odds { width: 100%; box-sizing: border-box; }
+  table { border-collapse: collapse; margin-top: 1rem; width: 100%; }
+  th, td { text-align: right; padding: .3rem .6rem; border-bottom: 1px solid #ddd6c6; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  .err { color: #B5452B; }
+  small { color: #5d5a52; }
+</style>
+</head>
+<body>
+<h1>odds-calc demo</h1>
+<p><small>Runs the built library from <code>../dist/index.js</code>. Build it, serve the repository folder over HTTP and open <code>/demo/</code>.</small></p>
+
+<label for="odds">Odds: one price, or every outcome of a market separated by spaces</label>
+<input id="odds" value="4.20 3.70 1.95" autocomplete="off">
+<label for="stake">Stake</label>
+<input id="stake" type="number" min="0" step="any" value="100">
+
+<div id="out"></div>
+
+<script type="module">
+import { convert, payout, overround, removeMargin, toAmerican, OddsError } from "../dist/index.js";
+
+const METHODS = ["multiplicative", "additive", "power", "odds-ratio", "shin"];
+const $ = (id) => document.getElementById(id);
+const pct = (x) => (x * 100).toFixed(2) + "%";
+const us = (d) => { const a = Math.round(toAmerican(d)); return a > 0 ? "+" + a : String(a); };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const row = (cells, tag = "td") => "<tr>" + cells.map((c) => `<${tag}>${c}</${tag}>`).join("") + "</tr>";
+
+function render() {
+  const prices = $("odds").value.trim().split(/\s+/).filter(Boolean);
+  const stake = Number($("stake").value) || 0;
+  try {
+    let html = "<table>" + row(["Price", "Decimal", "American", "Fractional", "Implied", "Return on stake"], "th");
+    for (const p of prices) {
+      const c = convert(p);
+      const f = c.fractional;
+      html += row([esc(p), c.decimal.toFixed(3), us(c.decimal), `${f.num}/${f.den}${f.exact ? "" : " ≈"}`,
+        pct(c.impliedProbability), payout(stake, c.decimal).totalReturn.toFixed(2)]);
+    }
+    html += "</table>";
+    if (prices.length > 1) {
+      const o = overround(prices);
+      html += `<p>Book sum ${pct(o.bookSum)}, overround ${pct(o.overround)}, hold ${pct(o.hold)}.</p>`;
+      html += "<table>" + row(["Method", ...prices.map((p) => "Fair " + esc(p))], "th");
+      for (const m of METHODS) {
+        const l = removeMargin(prices, m);
+        html += row([m, ...l.fairOdds.map((d, i) => `${d.toFixed(3)} <small>${pct(l.probabilities[i])}</small>`)]);
+      }
+      html += "</table>";
+    }
+    $("out").innerHTML = html;
+  } catch (e) {
+    $("out").innerHTML = `<p class="err">${esc(e instanceof OddsError ? e.message : e)}</p>`;
+  }
+}
+$("odds").addEventListener("input", render);
+$("stake").addEventListener("input", render);
+render();
+</script>
+</body>
+</html>
